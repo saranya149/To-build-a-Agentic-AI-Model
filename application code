@@ -1,0 +1,55 @@
+# find application
+import re   # basic text working process
+from  typing import TypedDict  # import the valure test
+from langgraph.graph import START, StateGraph, END 
+
+# state
+class TestState(TypedDict):
+    raw_text: str
+    cleaned: str
+    word_count: str
+    summary: str
+    
+#function declared
+def clean_text(state: TestState) -> dict:
+    cleaned = re.sub(r'\s+','', state['raw_text'].strip()).lower() # covert the  lower case
+    return {'cleaned':cleaned}
+
+def count_words(state: TestState) -> dict:
+    return {'word_count':len(state['cleaned'].split())} # convert the word_count
+
+def format_result(state: TestState) -> dict:
+    cleaned = state['cleaned']
+    preview = cleaned[:50] + ('...' if len(cleaned) > 50 else '')
+    summary = (
+        "=== Text Analysis Summary ===\n"
+        f"Word count : {state['word_count']}\n"
+        f"Preview    : {preview}\n"
+        "============================="
+    )
+    return {'summary': summary}
+
+# 3. Build the graph
+builder = StateGraph(TestState)
+builder.add_node("clean_text", clean_text)
+builder.add_node("count_words", count_words)
+builder.add_node("format_result", format_result)
+# edge 
+builder.add_edge(START, "clean_text")
+builder.add_edge("clean_text", "count_words")
+builder.add_edge("count_words", "format_result")
+builder.add_edge("format_result", END)
+# compile
+graph = builder.compile()
+
+# 4. Run it
+result = graph.invoke({
+    "raw_text": ' To build the Langgraph AI pipelines clean and easy!  '})
+
+print(result["summary"])
+
+output:
+=== Text Analysis Summary ===
+Word count : 1
+Preview    : tobuildthelanggraphaipipelinescleanandeasy!
+=============================
